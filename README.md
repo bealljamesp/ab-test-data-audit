@@ -6,21 +6,40 @@
 
 To show, with SQL and Python, that I can:
 
-1. Check whether an experiment's data can support a causal claim before analyzing it (timing, assignment, covariate balance, codes).
-2. Document what each check found and what it could not check.
-3. Estimate the treatment effect on the cleaned data and compare it with the planted `expected_uplift` values.
+1. Check whether an experiment's data can support a causal claim before analyzing it (timing, assignment, sample ratio, covariate balance, codes).
+2. Judge whether the sample could have detected the expected effect, before reporting an estimate.
+3. Estimate the treatment effect with uncertainty, on the cleaned data, and compare it with the planted `expected_uplift` values.
+4. Document what each check found and what it could not check.
 
 ## Planned steps
 
 1. **Generator** (`src/generate.py`): reads the base tables, injects known problems at set rates with a fixed seed, and writes the modified tables plus `data/ground_truth.json` listing every injected issue.
 2. **Audit in SQL** (`sql/`): one query file per check, written to be read in order:
-   - timing: events dated before their campaign's start date
-   - assignment: customers in more than one group, group split, covariate balance
-   - codes: meaning and count of `campaign_id = 0`
-   - messiness: missing device types, inconsistent casing in traffic source
+   - **timing**: events dated before their campaign's start date
+   - **assignment**: customers in more than one group; group split; sample ratio mismatch (chi-square test of observed versus intended split)
+   - **covariate balance**: standardized mean differences between groups for each covariate, computed in SQL with window functions or grouped aggregates
+   - **codes**: meaning and count of `campaign_id = 0`
+   - **messiness**: missing device types, inconsistent casing in traffic source, duplicate rows (deduplicated with a window function, with the count reported)
 3. **Recovery check**: compare audit findings with `ground_truth.json`. Report what was caught, what was missed, and any false positives.
-4. **Analysis** (`notebooks/` or `src/`): intent-to-treat conversion and revenue by group, covariate-adjusted, on the cleaned data. Compare the estimate with `expected_uplift`.
-5. **Write-up**: what the data supports, what it does not, and which problems were planted versus present in the source.
+4. **Sample size and minimum detectable effect**: before reading the treatment effect, compute the minimum detectable effect at the cleaned sample size and the planned power (80%). This is reported as a property of the design, not as post-hoc power.
+5. **Treatment effect**, on the cleaned data:
+   - conversion: intent-to-treat difference in proportions with a two-proportion z-test and a confidence interval
+   - revenue: intent-to-treat difference in means with Welch's t-test, plus a bootstrap confidence interval, because revenue is skewed with many zeros
+   - covariate-adjusted estimate: linear regression with the treatment indicator and covariates, using heteroskedasticity-robust standard errors
+   - if more than one outcome is reported, a multiple-comparison correction (Holm or Benjamini-Hochberg) is applied and stated
+6. **Sensitivity**: how the estimate changes when each class of planted defect is left in or removed. This shows which defects matter for the conclusion.
+7. **Write-up**: what the data supports, what it does not, and which problems were planted versus present in the source.
+8. **Tests**: Pytest checks that the generator is reproducible under the seed and that the SQL checks flag each planted defect type.
+
+## Layout (planned)
+
+```
+src/           generator and analysis code
+sql/           one file per audit check
+notebooks/     analysis and write-up
+tests/         Pytest suite
+data/          generated tables and ground_truth.json (gitignored)
+```
 
 ## Status
 
