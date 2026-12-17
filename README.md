@@ -1,3 +1,5 @@
+# [IN PROGRESS]
+
 # ab-test-data-audit
 
 **All data in this project is synthetic.** The base tables come from a Kaggle dataset that is itself synthetic. On top of that, a seeded generator injects data-quality problems (timing errors, group-assignment issues, missing codes, messy values) that are recorded in a ground-truth manifest. Nothing here is evidence about a real marketing campaign. The project shows how to audit experiment data and how to analyze it, and whether the analysis recovers effects that were planted on purpose.
