@@ -224,3 +224,6 @@ __marimo__/
 
 # raw data
 data/
+
+# zone identifiers
+*:Zone.Identifier
