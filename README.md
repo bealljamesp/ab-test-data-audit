@@ -1,68 +1,79 @@
-# [IN PROGRESS]
-
 # ab-test-data-audit
 
-**All data in this project is synthetic.** The base tables come from a Kaggle dataset that is itself synthetic. On top of that, a seeded generator injects data-quality problems (timing errors, group-assignment issues, missing codes, messy values) that are recorded in a ground-truth manifest. Nothing here is evidence about a real marketing campaign. The project shows how to audit experiment data and how to analyze it, and whether the analysis recovers effects that were planted on purpose.
+A plan to execute. Each step below has a status. Results and notes are added to the Results section as each step finishes.
 
-## What this project is for
+## Question
 
-To show, with SQL and Python, that I can:
-
-1. Check whether an experiment's data can support a causal claim before analyzing it (timing, assignment, sample ratio, covariate balance, codes).
-2. Judge whether the sample could have detected the expected effect, before reporting an estimate.
-3. Estimate the treatment effect with uncertainty, on the cleaned data, and compare it with the planted `expected_uplift` values.
-4. Document what each check found and what it could not check.
-
-## Planned steps
-
-1. **Generator** (`src/generate.py`): reads the base tables, injects known problems at set rates with a fixed seed, and writes the modified tables plus `data/ground_truth.json` listing every injected issue.
-2. **Audit in SQL** (`sql/`): one query file per check, written to be read in order:
-   - **timing**: events dated before their campaign's start date
-   - **assignment**: customers in more than one group; group split; sample ratio mismatch (chi-square test of observed versus intended split)
-   - **covariate balance**: standardized mean differences between groups for each covariate, computed in SQL with window functions or grouped aggregates
-   - **codes**: meaning and count of `campaign_id = 0`
-   - **messiness**: missing device types, inconsistent casing in traffic source, duplicate rows (deduplicated with a window function, with the count reported)
-3. **Recovery check**: compare audit findings with `ground_truth.json`. Report what was caught, what was missed, and any false positives.
-4. **Sample size and minimum detectable effect**: before reading the treatment effect, compute the minimum detectable effect at the cleaned sample size and the planned power (80%). This is reported as a property of the design, not as post-hoc power.
-5. **Treatment effect**, on the cleaned data:
-   - conversion: intent-to-treat difference in proportions with a two-proportion z-test and a confidence interval
-   - revenue: intent-to-treat difference in means with Welch's t-test, plus a bootstrap confidence interval, because revenue is skewed with many zeros
-   - covariate-adjusted estimate: linear regression with the treatment indicator and covariates, using heteroskedasticity-robust standard errors
-   - if more than one outcome is reported, a multiple-comparison correction (Holm or Benjamini-Hochberg) is applied and stated
-6. **Sensitivity**: how the estimate changes when each class of planted defect is left in or removed. This shows which defects matter for the conclusion.
-7. **Write-up**: what the data supports, what it does not, and which problems were planted versus present in the source.
-8. **Tests**: Pytest checks that the generator is reproducible under the seed and that the SQL checks flag each planted defect type.
-
-## Layout (planned)
-
-```
-src/           generator and analysis code
-sql/           one file per audit check
-notebooks/     analysis and write-up
-tests/         Pytest suite
-data/          generated tables and ground_truth.json (gitignored)
-```
-
-## Status
-
-Planning stage. No generator or queries exist yet.
+Can the data from an A/B test support a causal claim? If it can, what does the treatment do, and how much uncertainty surrounds that estimate?
 
 ## Data
 
-- `data/raw/`: base tables (gitignored; source is a Kaggle dataset, which should be cited with its link once confirmed)
-- `data/` generated tables and `ground_truth.json` (gitignored; reproduced by running the generator with the seed in the config)
+All data in this project is synthetic. The base tables come from a Kaggle dataset [citation pending: verify the dataset's license, and confirm that it is itself synthetic, before publishing this line]. A seeded generator injects known data-quality problems (timing errors, group-assignment issues, missing codes, messy values) and records every injected problem in `data/ground_truth.json`. Because the planted problems and effects are known, each analysis can be checked against the truth.
 
-## Reproducing
+Nothing here is evidence about a real marketing campaign.
 
-Planned: `python src/generate.py --seed 20261116` writes the synthetic tables and manifest. The seed is fixed so anyone rerunning gets the same data.
+## Hypotheses and design (set before any estimate)
 
+- **H0:** treatment has no effect on the primary metric. **H1:** treatment changes it.
+- **Primary metric:** conversion [to confirm].
+- **Tail and alpha:** two-sided, alpha = 0.05 [to confirm].
+- **Sample size:** fixed in advance. Interim looks at the data do not stop the test.
+- **Primary estimate:** intent-to-treat. Per-protocol is not used as the primary estimate, because it breaks the randomization.
+- **Interference:** customers may influence each other. The estimate assumes no spillover. The data cannot test this, and it is listed as a limit.
+- **Multiple outcomes:** if more than one outcome is reported, a Holm correction is applied and stated.
 
-Suggested additions:
+## Plan and status
 
-Hypotheses and analysis plan up front. State H0 and H1, one-sided or two-sided, and the primary metric before any estimate. This is a common interview question and a check interviewers look for.
-Peeking and fixed horizon. Say the analysis uses a fixed sample size and that interim looks are not used to stop early. Interviewers often ask about this.
-Interference. Customers can influence each other, so the ITT estimate assumes no spillover. List this as a limit the data can't test.
-Pandas wrangling. Add it alongside SQL, for the cleaning steps.
-Trade-off line. Explain why ITT is the primary estimate and why per-protocol is not used.
-Verify the Kaggle claim. The README says the base tables come from a Kaggle dataset "that is itself synthetic." Check that before publishing, and cite the dataset once it is confirmed.
-Limits section. Same as credit-risk: what the planted defects can and cannot show.
+Status values: Not started, In progress, Built (code runs and tests pass).
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Verify the source dataset, its license, and the synthetic claim | Not started |
+| 2 | Generator with fixed seed, writing synthetic tables and `data/ground_truth.json` | Not started |
+| 3 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Not started |
+| 4 | Pandas cleaning steps, using the SQL audit results | Not started |
+| 5 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Not started |
+| 6 | Minimum detectable effect at the cleaned sample size, 80% power, computed before reading the effect | Not started |
+| 7 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Not started |
+| 8 | Sensitivity: how the estimate changes when each defect class is left in or removed | Not started |
+| 9 | Write-up and Limits: what the data supports, what it does not, and which problems were planted | Not started |
+| 10 | Tests: generator reproducibility under the seed; each SQL check flags its planted defect type (added alongside each step) | Not started |
+
+## Layout
+
+```
+src/ab_audit/   generator, audit, and analysis code
+sql/            one file per audit check
+tests/          pytest suite
+notebooks/      analysis and write-up
+data/           generated tables and ground_truth.json (gitignored)
+data/raw/       base tables (gitignored)
+```
+
+## Setup
+
+```
+conda activate ml-model
+pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
+## Reproducing (planned; not runnable until step 2 is built)
+
+```
+python -m ab_audit.generate --seed 20261116
+```
+
+The seed is fixed, so rerunning the command with the same seed produces the same tables and manifest.
+
+## Limits (to be completed in step 9)
+
+- Synthetic data can show whether the method recovers planted problems and effects. It cannot show how a real campaign would behave.
+- Interference between customers is not testable with this data.
+
+## Results and notes
+
+Added as each step finishes. For each result, record: the step, the seed, sample sizes, the split, the planted values, the command that produced it, and what it means.
+
+*No results yet.*
