@@ -53,3 +53,14 @@ Planning stage. No generator or queries exist yet.
 ## Reproducing
 
 Planned: `python src/generate.py --seed 20261116` writes the synthetic tables and manifest. The seed is fixed so anyone rerunning gets the same data.
+
+
+Suggested additions:
+
+Hypotheses and analysis plan up front. State H0 and H1, one-sided or two-sided, and the primary metric before any estimate. This is a common interview question and a check interviewers look for.
+Peeking and fixed horizon. Say the analysis uses a fixed sample size and that interim looks are not used to stop early. Interviewers often ask about this.
+Interference. Customers can influence each other, so the ITT estimate assumes no spillover. List this as a limit the data can't test.
+Pandas wrangling. Add it alongside SQL, for the cleaning steps.
+Trade-off line. Explain why ITT is the primary estimate and why per-protocol is not used.
+Verify the Kaggle claim. The README says the base tables come from a Kaggle dataset "that is itself synthetic." Check that before publishing, and cite the dataset once it is confirmed.
+Limits section. Same as credit-risk: what the planted defects can and cannot show.
