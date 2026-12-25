@@ -1,22 +1,53 @@
 # ab-test-data-audit
 
+## Setup
+
+This project imitates an A/B test. Customers are randomly split into two groups:
+
+- **Treatment:** customers eligible for the campaign.
+- **Control:** customers who are not eligible and receive nothing.
+
+In this data:
+
+- **Campaign:** a marketing push (for example, an email or a banner) with a start date and an end date. A customer who signs up during a campaign window is assigned to that campaign on their signup date. Customers who sign up between windows are not in the experiment. Campaigns do not overlap, and each customer is assigned to at most one campaign. The observation period ends 14 days (one buy-window) after the last campaign ends.
+- **Assignment:** the group a customer was placed in for a given campaign. Assignment is random, and the customer keeps that group for the whole campaign.
+- **Event:** an interaction, such as a view or a click, that is dated and linked to a customer and a campaign.
+- **Purchase (the "buy"):** a transaction by an assigned customer within 14 days after assignment. Conversion means the customer made at least one purchase in that window. Revenue is the sum of purchase amounts in the same window.
+- **Products:** items that purchases refer to, each with a category and a price.
+
+The words "campaign" and "buy" are generic. They stand for any eligible-versus-not-eligible contact and any recorded action that counts as success. The same analysis applies to, for example, a discount offer or a sign-up, as long as the outcome is recorded per customer and the groups are assigned at random.
+
 A plan to execute. Each step below has a status. Results and notes are added to the Results section as each step finishes.
 
 ## Question
 
 Can the data from an A/B test support a causal claim? If it can, what does the treatment do, and how much uncertainty surrounds that estimate?
 
+## Hypotheses
+
+- **H0 (null):** The campaign does not change whether customers buy. Any difference in purchase rates between the groups is due to chance.
+- **H1 (alternative):** The campaign changes whether customers buy. This is a two-sided test, so a change in either direction counts. The planted effect is an increase, but the test does not assume a direction in advance.
+
 ## Data
 
-All data in this project is synthetic. The base tables come from a Kaggle dataset [citation pending: verify the dataset's license, and confirm that it is itself synthetic, before publishing this line]. A seeded generator injects known data-quality problems (timing errors, group-assignment issues, missing codes, messy values) and records every injected problem in `data/ground_truth.json`. Because the planted problems and effects are known, each analysis can be checked against the truth.
+All data in this project is generated from scratch by a seeded script. No external dataset is used. The generator builds six tables (customers, campaigns, assignments, events, transactions, products), injects known data-quality problems (timing errors, group-assignment issues, sample ratio mismatch, missing codes, messy values, duplicates), and records every injected problem and planted effect in `data/ground_truth.json`. Because the planted problems and effects are known, each analysis can be checked against the truth.
 
 Nothing here is evidence about a real marketing campaign.
+
+### Planted design (defaults; set before step 1 runs)
+
+- Customers: 20,000. Campaigns: 5.
+- Intended split: 50/50 treatment and control. Planted sample ratio mismatch: observed split 52/48.
+- Conversion: control 8%, treatment 10% (planted uplift: 2 percentage points).
+- Conversion window: a purchase within 14 days after assignment.
+- Revenue: mean amount per purchase $50 in control, $55 in treatment (planted uplift: $5 per purchase).
+- Planted defect rates: events dated before their campaign's start (2%), customers assigned to both groups (1%), `campaign_id = 0` rows (3%), missing `device_type` (5%), mixed casing in `traffic_source` (10%), duplicate event rows (1%).
 
 ## Hypotheses and design (set before any estimate)
 
 - **H0:** treatment has no effect on the primary metric. **H1:** treatment changes it.
-- **Primary metric:** conversion [to confirm].
-- **Tail and alpha:** two-sided, alpha = 0.05 [to confirm].
+- **Primary metric:** conversion.
+- **Tail and alpha:** two-sided, alpha = 0.05.
 - **Sample size:** fixed in advance. Interim looks at the data do not stop the test.
 - **Primary estimate:** intent-to-treat. Per-protocol is not used as the primary estimate, because it breaks the randomization.
 - **Interference:** customers may influence each other. The estimate assumes no spillover. The data cannot test this, and it is listed as a limit.
@@ -28,16 +59,16 @@ Status values: Not started, In progress, Built (code runs and tests pass).
 
 | # | Step | Status |
 |---|---|---|
-| 1 | Verify the source dataset, its license, and the synthetic claim | Not started |
-| 2 | Generator with fixed seed, writing synthetic tables and `data/ground_truth.json` | Not started |
-| 3 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Not started |
-| 4 | Pandas cleaning steps, using the SQL audit results | Not started |
-| 5 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Not started |
-| 6 | Minimum detectable effect at the cleaned sample size, 80% power, computed before reading the effect | Not started |
-| 7 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Not started |
-| 8 | Sensitivity: how the estimate changes when each defect class is left in or removed | Not started |
-| 9 | Write-up and Limits: what the data supports, what it does not, and which problems were planted | Not started |
-| 10 | Tests: generator reproducibility under the seed; each SQL check flags its planted defect type (added alongside each step) | Not started |
+| 1 | Generator with fixed seed: builds the six base tables, injects the planted defects, writes `data/ground_truth.json` | Built |
+- **Secondary outcome:** click share, the share of a customer's events that are clicks, measured over the same window. The planted effect is 10 percentage points. A Holm correction applies whenever it's reported alongside conversion.
+| 2 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Not started |
+| 3 | Pandas cleaning steps, using the SQL audit results | Not started |
+| 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Not started |
+| 5 | Minimum detectable effect at the cleaned sample size, 80% power, computed before reading the effect | Not started |
+| 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Not started |
+| 7 | Sensitivity: how the estimate changes when each defect class is left in or removed | Not started |
+| 8 | Write-up and Limits: what the data supports, what it does not, and which problems were planted | Not started |
+| 9 | Tests: generator reproducibility under the seed; each SQL check flags its planted defect type (added alongside each step) | Not started |
 
 ## Layout
 
@@ -47,7 +78,6 @@ sql/            one file per audit check
 tests/          pytest suite
 notebooks/      analysis and write-up
 data/           generated tables and ground_truth.json (gitignored)
-data/raw/       base tables (gitignored)
 ```
 
 ## Setup
@@ -59,15 +89,15 @@ pytest
 ruff check .
 ```
 
-## Reproducing (planned; not runnable until step 2 is built)
+## Reproducing
 
 ```
-python -m ab_audit.generate --seed 20261116
+python -m ab_audit.generate --seed 42 --out data
 ```
 
-The seed is fixed, so rerunning the command with the same seed produces the same tables and manifest.
+The seed is fixed, so rerunning the command with the same seed produces the same files.
 
-## Limits (to be completed in step 9)
+## Limits (to be completed in step 8)
 
 - Synthetic data can show whether the method recovers planted problems and effects. It cannot show how a real campaign would behave.
 - Interference between customers is not testable with this data.
@@ -76,4 +106,19 @@ The seed is fixed, so rerunning the command with the same seed produces the same
 
 Added as each step finishes. For each result, record: the step, the seed, sample sizes, the split, the planted values, the command that produced it, and what it means.
 
-*No results yet.*
+### Step 1: generator (seed 42)
+
+Command: `python -m ab_audit.generate --seed 42 --out data`. A second run to a separate folder matched the first byte for byte.
+
+- Customers: 20,000. Campaigns: 5.
+- Assigned customers before defects: 12,576.
+- Events before defects: 25,361. Transactions: 1,184, all from the clean assignments.
+- Planted defects injected:
+  - SRM: 188 control customers relabeled as treatment, giving an observed 52/48 split.
+  - Customers in both groups: 126 duplicate assignment rows with the opposite label.
+  - Missing device type: 1,000 customers.
+  - Traffic source casing: 2,000 customers.
+  - Events before campaign start: 507.
+  - Campaign ID 0: 761 events.
+  - Duplicate events: 254 rows.
+- Tests: 9 generator tests pass (`pytest tests/test_generate.py`), including reproducibility under seed 42.
