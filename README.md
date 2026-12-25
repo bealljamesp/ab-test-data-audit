@@ -59,8 +59,7 @@ Status values: Not started, In progress, Built (code runs and tests pass).
 
 | # | Step | Status |
 |---|---|---|
-| 1 | Generator with fixed seed: builds the six base tables, injects the planted defects, writes `data/ground_truth.json` | Built |
-- **Secondary outcome:** click share, the share of a customer's events that are clicks, measured over the same window. The planted effect is 10 percentage points. A Holm correction applies whenever it's reported alongside conversion.
+| 1 | Generator with fixed seed: builds the six base tables, injects the planted defects, writes `data/ground_truth.json`.<br>**Secondary outcome:** click share, the share of a customer's events that are clicks, measured over the same window. The planted effect is 10 percentage points. A Holm correction applies whenever it's reported alongside conversion. | Built |
 | 2 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Not started |
 | 3 | Pandas cleaning steps, using the SQL audit results | Not started |
 | 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Not started |
