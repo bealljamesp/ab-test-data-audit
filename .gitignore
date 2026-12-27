@@ -227,3 +227,6 @@ data/
 
 # zone identifiers
 *:Zone.Identifier
+
+#   notebooks
+notebooks/

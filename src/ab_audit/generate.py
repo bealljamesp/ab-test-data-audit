@@ -54,6 +54,8 @@ def generate(seed: int = config.SEED) -> tuple[dict[str, pd.DataFrame], dict]:
     products = make_products(seed=seed)
     transactions = make_transactions(clean_assignments, products, seed=seed)
 
+    """Inject defects into the clean tables in a fixed order."""
+
     customers, device_ids = inject_missing_device(clean_customers, seed=seed)
     customers, casing_ids = inject_casing(customers, seed=seed)
 
