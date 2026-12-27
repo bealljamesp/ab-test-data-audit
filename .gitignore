@@ -228,5 +228,5 @@ data/
 # zone identifiers
 *:Zone.Identifier
 
-#   notebooks
-notebooks/
+# notebooks
+*.ipynb_checkpoints/
