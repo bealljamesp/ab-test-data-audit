@@ -105,7 +105,7 @@ The seed is fixed, so rerunning the command with the same seed produces the same
 
 Added as each step finishes. For each result, record: the step, the seed, sample sizes, the split, the planted values, the command that produced it, and what it means.
 
-### Step 1: generator (seed 42)
+### Step 1: Generator (seed 42)
 
 Command: `python -m ab_audit.generate --seed 42 --out data`. A second run to a separate folder matched the first byte for byte.
 
@@ -121,3 +121,17 @@ Command: `python -m ab_audit.generate --seed 42 --out data`. A second run to a s
   - Campaign ID 0: 761 events.
   - Duplicate events: 254 rows.
 - Tests: 9 generator tests pass (`pytest tests/test_generate.py`), including reproducibility under seed 42.
+
+
+### Step 2: SQL Audit (DuckDB)
+
+- Timing (join through campaigns): 489 of 507 planted early events found, 0 false positives. The 18 missed all have campaign_id = 0.
+- Timing (join through assignments): all 507 found, 0 false positives.
+- Campaign 0: 770 rows, 761 distinct events, 9 duplicate rows (planted: 761 events).
+- Duplicate event rows: 25,615 total, 25,361 distinct, 254 duplicates (planted: 254).
+- Missing device_type: 1,000 customers (planted: 1,000).
+- Uppercase traffic_source: 2,000 rows (planted: 2,000).
+- Customers in both groups: 126 (planted: 126).
+- SRM, after the defect: 6,604 treatment and 6,098 control (52.0% vs 48.0%). Chi-square p ≈ 7e-6, so a real mismatch.
+- SRM, before the defect: 6,352 treatment and 6,224 control (50.5%). Chi-square p ≈ 0.25, consistent with 50/50. The defect relabeled 188 customers.
+- Covariate balance, excluding the 126 both-group customers: region p ≈ 0.17, device_type p ≈ 0.42, traffic_source p ≈ 0.33. All consistent with chance.

@@ -29,27 +29,6 @@ EARLY_EVENT_STREAM = 11
 DUPLICATE_EVENT_STREAM = 12
 
 
-def inject_srm(
-    assignments: pd.DataFrame, seed: int = SEED
-) -> tuple[pd.DataFrame, list[int]]:
-    """Relabel random control customers as treatment to create a mismatch.
-    12576 * 0.52 = 6539.52, approximately 6540 treatment customers after injection.
-    Relabeled count is the target minus treatment customers already present: 188.
-    """
-    rng = np.random.default_rng([seed, SRM_STREAM])
-    n = len(assignments)
-    n_treatment = int((assignments["group"] == "treatment").sum())
-    n_relabel = round(SRM_TREATMENT_SHARE * n) - n_treatment
-    assert n_relabel > 0, "clean split is already at or above the planted share"
-
-    control_ids = assignments.loc[assignments["group"] == "control", "customer_id"]
-    chosen = rng.choice(control_ids.to_numpy(), size=n_relabel, replace=False)
-
-    injected = assignments.copy()
-    injected.loc[injected["customer_id"].isin(chosen), "group"] = "treatment"
-    return injected, sorted(int(i) for i in chosen)
-
-
 def _pick_customer_ids(customers: pd.DataFrame, rate: float, stream: int, seed: int):
     """Choose a random share of customer IDs, without repeats."""
     rng = np.random.default_rng([seed, stream])
@@ -89,6 +68,27 @@ def inject_casing(
     return injected, chosen
 
 
+def inject_srm(
+    assignments: pd.DataFrame, seed: int = SEED
+) -> tuple[pd.DataFrame, list[int]]:
+    """Relabel random control customers as treatment to create a mismatch.
+    12576 * 0.52 = 6539.52, approximately 6540 treatment customers after injection.
+    Relabeled count is the target minus treatment customers already present: 188.
+    """
+    rng = np.random.default_rng([seed, SRM_STREAM])
+    n = len(assignments)
+    n_treatment = int((assignments["group"] == "treatment").sum())
+    n_relabel = round(SRM_TREATMENT_SHARE * n) - n_treatment
+    assert n_relabel > 0, "clean split is already at or above the planted share"
+
+    control_ids = assignments.loc[assignments["group"] == "control", "customer_id"]
+    chosen = rng.choice(control_ids.to_numpy(), size=n_relabel, replace=False)
+
+    injected = assignments.copy()
+    injected.loc[injected["customer_id"].isin(chosen), "group"] = "treatment"
+    return injected, sorted(int(i) for i in chosen)
+
+
 def inject_both_groups(
     assignments: pd.DataFrame, seed: int = SEED
 ) -> tuple[pd.DataFrame, list[int]]:
@@ -102,19 +102,6 @@ def inject_both_groups(
     copies["group"] = np.where(copies["group"] == "treatment", "control", "treatment")
     injected = pd.concat([assignments, copies], ignore_index=True)
     return injected, sorted(int(i) for i in assignments.iloc[rows]["customer_id"])
-
-
-def inject_duplicate_events(
-    events: pd.DataFrame, seed: int = SEED
-) -> tuple[pd.DataFrame, list[int]]:
-    """Repeat some event rows exactly, with the same event_id.
-    25361 * 0.01 = 253.61, approximately 254 duplicate events will be injected.
-    """
-    rng = np.random.default_rng([seed, DUPLICATE_EVENT_STREAM])
-    n_pick = round(DEFECT_RATES["duplicate_event"] * len(events))
-    rows = rng.choice(len(events), size=n_pick, replace=False)
-    injected = pd.concat([events, events.iloc[rows]], ignore_index=True)
-    return injected, sorted(int(i) for i in events.iloc[rows]["event_id"])
 
 
 def inject_early_events(
@@ -154,6 +141,19 @@ def inject_campaign_zero(
     injected = events.copy()
     injected.loc[injected["event_id"].isin(chosen), "campaign_id"] = 0
     return injected, sorted(int(i) for i in chosen)
+
+
+def inject_duplicate_events(
+    events: pd.DataFrame, seed: int = SEED
+) -> tuple[pd.DataFrame, list[int]]:
+    """Repeat some event rows exactly, with the same event_id.
+    25361 * 0.01 = 253.61, approximately 254 duplicate events will be injected.
+    """
+    rng = np.random.default_rng([seed, DUPLICATE_EVENT_STREAM])
+    n_pick = round(DEFECT_RATES["duplicate_event"] * len(events))
+    rows = rng.choice(len(events), size=n_pick, replace=False)
+    injected = pd.concat([events, events.iloc[rows]], ignore_index=True)
+    return injected, sorted(int(i) for i in events.iloc[rows]["event_id"])
 
 
 if __name__ == "__main__":
