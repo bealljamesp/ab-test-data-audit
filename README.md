@@ -137,11 +137,18 @@ Command: `python -m ab_audit.generate --seed 42 --out data`. A second run to a s
 - Covariate balance, excluding the 126 both-group customers: region p ≈ 0.17, device_type p ≈ 0.42, traffic_source p ≈ 0.33. All consistent with chance.
 
 
-### Step 3: Cleaning (Pandas)
+### Step 3: Cleaning (Pandas, seed 42)
 
-- Uppercase traffic source
-- Duplicate event rows
-- Customers in both groups
-- Missing device type
-- Campaign 0 events
-- Early events 
+Command: `python -m ab_audit.clean`. Tests: 6 pass in `tests/test_clean.py`.
+
+- Customers: 20,000 → 20,000. Traffic source lowercased (2,000 values changed, planted: 2,000). Missing device_type labeled `unknown` (1,000 across all customers, planted: 1,000).
+- Assignments: 12,702 → 12,450. Customers in both groups (126) removed, both rows each (planted: 126 customers).
+- Events: 25,615 → 23,856.
+  - Duplicate rows removed: 254 (planted: 254).
+  - Campaign 0 events removed: 761 (planted: 761).
+  - Early events removed: 489 (planted: 507; the 18 with campaign 0 were already removed in the previous step).
+  - Events of removed customers: 255.
+- Transactions: 1,184 → 1,177. Purchases from removed customers: 7.
+- Products and campaigns: unchanged.
+
+Decisions: both-group customers dropped, since their group is unknown. Missing device type kept as `unknown`, since device is not part of the effect estimate and the 613 assigned customers with no device are balanced across groups. Campaign 0 events dropped, since their campaign can't be identified from the event row.
