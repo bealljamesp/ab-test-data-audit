@@ -50,6 +50,7 @@ def conversion_test(assignments: pd.DataFrame, transactions: pd.DataFrame) -> di
         "difference": p_t - p_c,
         "z": z,
         "p_value": 2 * norm.sf(abs(z)),
+        "std_err": math.sqrt(p_t * (1 - p_t) / t_n + p_c * (1 - p_c) / c_n),
     }
 
 
@@ -77,6 +78,9 @@ def welch_test(values: np.ndarray, groups: np.ndarray) -> dict:
         "difference": treat.mean() - control.mean(),
         "t": t_stat,
         "p_value": p_value,
+        "std_err": math.sqrt(
+            treat.var(ddof=1) / len(treat) + control.var(ddof=1) / len(control)
+        ),
     }
 
 

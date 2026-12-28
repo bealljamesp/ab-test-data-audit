@@ -65,7 +65,7 @@ Status values: Not started, In progress, Completed (code runs and tests pass).
 | 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Completed |
 | 5 | Minimum detectable effect (MDE) at the cleaned sample size, 80% power, computed before reading the effect | Completed |
 | 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Completed |
-| 7 | Sensitivity: how the estimate changes when each defect class is left in or removed | Not started |
+| 7 | Sensitivity: how the estimate changes when each defect class is left in or removed | Completed |
 | 8 | Write-up and Limits: what the data supports, what it does not, and which problems were planted | Not started |
 | 9 | Tests: generator reproducibility under the seed; each SQL check flags its planted defect type (added alongside each step) | Not started |
 
@@ -187,3 +187,18 @@ Command: `python -m ab_audit.effect`. Tests: 6 pass in `tests/test_effect.py`. I
 - Click share among customers with events: 0.301 control (5,081 customers), 0.405 treatment (5,565). Difference 0.10, Welch p = 3.8e-48. Planted: 10 points. 891 control and 913 treatment customers have no events and are excluded from this measure.
 - Holm correction across the four outcomes: adjusted p-values 0.0043, 5.3e-05, 2.1e-43, 1.5e-47. All remain below 0.05.
 - The SRM from Step 2 still applies. These estimates use the 52/48 groups, unadjusted for the mismatch.
+
+
+### Step 7: Sensitivity (seed 42)
+
+Command: `python -m ab_audit.sensitivity`. Tests: 8 pass in `tests/test_sensitivity.py`. Estimates are treatment minus control, with 95% normal-approximation intervals. Holm is not applied.
+
+- Baseline (all steps) matches Step 6.
+- Missing device type and casing: no change to any outcome. These defects only affect the balance checks.
+- Both-group customers left in: conversion −0.0002, revenue −$0.025.
+- Duplicate events left in: clicks +0.003, no change to conversion or revenue.
+- Campaign 0 left in: clicks +0.003, click share −0.0025.
+- Early events left in: clicks +0.003, click share +0.0007.
+- No cleaning at all: conversion −0.0002, revenue −$0.025, clicks +0.006, click share −0.004.
+- Every interval contains the planted conversion effect (0.02) and planted click-share effect (0.10).
+- The 52/48 SRM is present in every variant, since it can't be cleaned out.
