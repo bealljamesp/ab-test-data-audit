@@ -61,7 +61,7 @@ Status values: Not started, In progress, Built (code runs and tests pass).
 |---|---|---|
 | 1 | Generator with fixed seed: builds the six base tables, injects the planted defects, writes `data/ground_truth.json`.<br>**Secondary outcome:** click share, the share of a customer's events that are clicks, measured over the same window. The planted effect is 10 percentage points. A Holm correction applies whenever it's reported alongside conversion. | Built |
 | 2 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Built |
-| 3 | Pandas cleaning steps, using the SQL audit results | Not started |
+| 3 | Pandas cleaning steps, using the SQL audit results | Built |
 | 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Not started |
 | 5 | Minimum detectable effect at the cleaned sample size, 80% power, computed before reading the effect | Not started |
 | 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Not started |
@@ -135,3 +135,13 @@ Command: `python -m ab_audit.generate --seed 42 --out data`. A second run to a s
 - SRM, after the defect: 6,604 treatment and 6,098 control (52.0% vs 48.0%). Chi-square p ≈ 7e-6, so a real mismatch.
 - SRM, before the defect: 6,352 treatment and 6,224 control (50.5%). Chi-square p ≈ 0.25, consistent with 50/50. The defect relabeled 188 customers.
 - Covariate balance, excluding the 126 both-group customers: region p ≈ 0.17, device_type p ≈ 0.42, traffic_source p ≈ 0.33. All consistent with chance.
+
+
+### Step 3: Cleaning (Pandas)
+
+- Uppercase traffic source
+- Duplicate event rows
+- Customers in both groups
+- Missing device type
+- Campaign 0 events
+- Early events 
