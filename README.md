@@ -64,7 +64,7 @@ Status values: Not started, In progress, Completed (code runs and tests pass).
 | 3 | Pandas cleaning steps, using the SQL audit results | Completed |
 | 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Completed |
 | 5 | Minimum detectable effect (MDE) at the cleaned sample size, 80% power, computed before reading the effect | Completed |
-| 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Not started |
+| 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Completed |
 | 7 | Sensitivity: how the estimate changes when each defect class is left in or removed | Not started |
 | 8 | Write-up and Limits: what the data supports, what it does not, and which problems were planted | Not started |
 | 9 | Tests: generator reproducibility under the seed; each SQL check flags its planted defect type (added alongside each step) | Not started |
