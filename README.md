@@ -63,7 +63,7 @@ Status values: Not started, In progress, Completed (code runs and tests pass).
 | 2 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Completed |
 | 3 | Pandas cleaning steps, using the SQL audit results | Completed |
 | 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Completed |
-| 5 | Minimum detectable effect at the cleaned sample size, 80% power, computed before reading the effect | Not started |
+| 5 | Minimum detectable effect (MDE) at the cleaned sample size, 80% power, computed before reading the effect | Completed |
 | 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Not started |
 | 7 | Sensitivity: how the estimate changes when each defect class is left in or removed | Not started |
 | 8 | Write-up and Limits: what the data supports, what it does not, and which problems were planted | Not started |
@@ -165,3 +165,13 @@ Command: `python -m ab_audit.recover`.
 - Traffic source casing: 2,000 of 2,000 caught.
 - Duplicate events: 254 of 254 caught.
 - SRM: detected (p ≈ 7e-6). Observed treatment share 0.520 against the planted 0.52. The audit cannot name the 188 relabeled customers, so no IDs were recovered.
+
+
+### Step 5: Minimum detectable effect (seed 42)
+
+Command: `python -m ab_audit.power`. Tests: 3 pass in `tests/test_power.py`.
+
+- Groups after cleaning: 6,478 treatment, 5,972 control (SRM still present, 52.0% treatment).
+- Baseline conversion: 8% (planned control rate, not observed).
+- Alpha 0.05 two-sided, 80% power.
+- MDE: 0.0136, about 1.36 percentage points. The planned uplift of 2 points is above this, so the design is powered for it.
