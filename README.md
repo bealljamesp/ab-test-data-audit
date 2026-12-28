@@ -55,13 +55,13 @@ Nothing here is evidence about a real marketing campaign.
 
 ## Plan and status
 
-Status values: Not started, In progress, Built (code runs and tests pass).
+Status values: Not started, In progress, Completed (code runs and tests pass).
 
 | # | Step | Status |
 |---|---|---|
-| 1 | Generator with fixed seed: builds the six base tables, injects the planted defects, writes `data/ground_truth.json`.<br>**Secondary outcome:** click share, the share of a customer's events that are clicks, measured over the same window. The planted effect is 10 percentage points. A Holm correction applies whenever it's reported alongside conversion. | Built |
-| 2 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Built |
-| 3 | Pandas cleaning steps, using the SQL audit results | Built |
+| 1 | Generator with fixed seed: builds the six base tables, injects the planted defects, writes `data/ground_truth.json`.<br>**Secondary outcome:** click share, the share of a customer's events that are clicks, measured over the same window. The planted effect is 10 percentage points. A Holm correction applies whenever it's reported alongside conversion. | Completed |
+| 2 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Completed |
+| 3 | Pandas cleaning steps, using the SQL audit results | Completed |
 | 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Not started |
 | 5 | Minimum detectable effect at the cleaned sample size, 80% power, computed before reading the effect | Not started |
 | 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Not started |
