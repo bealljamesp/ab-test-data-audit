@@ -123,7 +123,8 @@ def holm(p_values: dict) -> dict:
 def revenue_regression(
     assignments: pd.DataFrame, transactions: pd.DataFrame, customers: pd.DataFrame
 ) -> dict:
-    """OLS of revenue on treatment, unadjusted and adjusted, with HC3 standard errors."""
+    """OLS of revenue on treatment, unadjusted and adjusted,
+    with HC3 standard errors."""
     df = assignments.copy()
     df["revenue"] = revenue_per_customer(assignments, transactions)
     df["treatment"] = (df["group"] == "treatment").astype(int)
@@ -132,7 +133,9 @@ def revenue_regression(
 
     formulas = {
         "unadjusted": "revenue ~ treatment",
-        "adjusted": "revenue ~ treatment + C(region) + C(device_type) + C(traffic_source)",
+        "adjusted": (
+            "revenue ~ treatment + C(region) + C(device_type) + C(traffic_source)"
+        ),
     }
     results = {}
     for name, formula in formulas.items():
