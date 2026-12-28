@@ -175,3 +175,15 @@ Command: `python -m ab_audit.power`. Tests: 3 pass in `tests/test_power.py`.
 - Baseline conversion: 8% (planned control rate, not observed).
 - Alpha 0.05 two-sided, 80% power.
 - MDE: 0.0136, about 1.36 percentage points. The planned uplift of 2 points is above this, so the design is powered for it.
+
+
+### Step 6: Treatment effect (seed 42)
+
+Command: `python -m ab_audit.effect`. Tests: 6 pass in `tests/test_effect.py`. Intent-to-treat throughout, except click share (customers with events only).
+
+- Conversion: treatment 10.17% (659 of 6,478), control 8.67% (518 of 5,972). Difference 1.50 points, two-proportion z-test p = 0.0043. Planted: 2 points.
+- Revenue per customer: $5.63 treatment, $4.21 control. Difference $1.42, Welch p = 2.6e-05, bootstrap 95% CI (0.76, 2.09). Regression with HC3 robust SEs: $1.42 unadjusted, $1.44 adjusted for region, device type, and traffic source (p = 2e-05). Planted: about $1.50 per customer (planted $5 per purchase on the planted conversion rates).
+- Clicks per assigned customer: 0.573 control, 0.775 treatment. Difference 0.20, Welch p = 7e-44.
+- Click share among customers with events: 0.301 control (5,081 customers), 0.405 treatment (5,565). Difference 0.10, Welch p = 3.8e-48. Planted: 10 points. 891 control and 913 treatment customers have no events and are excluded from this measure.
+- Holm correction across the four outcomes: adjusted p-values 0.0043, 5.3e-05, 2.1e-43, 1.5e-47. All remain below 0.05.
+- The SRM from Step 2 still applies. These estimates use the 52/48 groups, unadjusted for the mismatch.
