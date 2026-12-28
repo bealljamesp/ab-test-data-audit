@@ -66,8 +66,8 @@ Status values: Not started, In progress, Completed (code runs and tests pass).
 | 5 | Minimum detectable effect (MDE) at the cleaned sample size, 80% power, computed before reading the effect | Completed |
 | 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Completed |
 | 7 | Sensitivity: how the estimate changes when each defect class is left in or removed | Completed |
-| 8 | Write-up and Limits: what the data supports, what it does not, and which problems were planted | Not started |
-| 9 | Tests: generator reproducibility under the seed; each SQL check flags its planted defect type (added alongside each step) | Not started |
+| 8 | Write-up and Limits: what the data supports, what it does not, and which problems were planted | Completed |
+| 9 | Tests: generator reproducibility under the seed; each SQL check flags its planted defect; cleaning, recovery, power, effect, and sensitivity tests | Completed |
 
 ## Layout
 
@@ -79,10 +79,10 @@ notebooks/      analysis and write-up
 data/           generated tables and ground_truth.json (gitignored)
 ```
 
-## Setup
+## Running
 
 ```
-conda activate ml-model
+conda activate ab-test
 pip install -e ".[dev]"
 pytest
 ruff check .
@@ -202,3 +202,27 @@ Command: `python -m ab_audit.sensitivity`. Tests: 8 pass in `tests/test_sensitiv
 - No cleaning at all: conversion −0.0002, revenue −$0.025, clicks +0.006, click share −0.004.
 - Every interval contains the planted conversion effect (0.02) and planted click-share effect (0.10).
 - The 52/48 SRM is present in every variant, since it can't be cleaned out.
+
+
+## Findings
+
+On data with planted problems and a known treatment effect, the audit and analysis recover the planted values:
+
+- **Data audit (Step 2).** Every planted defect is found by a SQL check, except the 18 early events with campaign_id 0, which the join through campaigns misses. A join through assignments finds all 507 early events.
+- **Cleaning (Step 3).** The pipeline removes the duplicate events, campaign-0 events, early events, and both-group customers. It labels missing device types and lowercases traffic sources.
+- **Recovery (Step 4).** Each ID-based check recovers its planted defect, with zero false positives.
+- **Power (Step 5).** With 6,478 treatment and 5,972 control customers and an 8% baseline, the test can detect a 1.36-point change in conversion at 80% power.
+- **Effect (Step 6).** Conversion rises 1.50 points (10.17% vs 8.67%, p = 0.0043), against a planted 2 points. Revenue rises $1.42 per customer (95% bootstrap CI 0.76 to 2.09), against a planted $1.50 per customer.
+- **Sensitivity (Step 7).** Leaving any single cleaning step out moves conversion by less than 0.0003 and revenue by less than $0.03, respectively. Click measures move more, by up to 0.003 clicks per customer and 0.0025 click share. Every interval contains the planted values.
+
+
+## Limits
+
+- **Synthetic data.** The data is generated with planted problems and effects. The audit can show whether the methods recover those planted values. It can't show how a real campaign would behave.
+- **Known defects.** The planted defects are known in advance, so recovery rates overstate what an audit on real data would find.
+- **Unfixable SRM.** The 52/48 split can't be cleaned out. The audit detects it, but the SQL can't identify the 188 relabeled customers. Every estimate here is unadjusted for the mismatch.
+- **Interference.** Customers can influence each other. The estimates assume no spillover, and this data can't test that.
+- **Click measures.** Click share is defined only for customers with events, which excludes 891 control and 913 treatment customers. That exclusion changes which customers the click-share estimate describes.
+- **One seed.** The intervals reflect sampling variation under one generated dataset. They don't capture variation across seeds, which would take repeated generation runs.
+- **No heterogeneity.** The analysis estimates one average effect across all campaigns. It doesn't test whether the effect differs by campaign, region, device, or source.
+- **Holm scope.** The correction applies to the four primary outcomes. The sensitivity table reports estimates without it.
