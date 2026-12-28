@@ -19,15 +19,28 @@ Output:
 import pandas as pd
 
 
-def clean_all(tables: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
-    """Run every cleaning step in order and return the cleaned tables."""
-    customers = clean_customers(tables["customers"])
-    assignments = drop_both_groups(tables["assignments"])
+def clean_all(
+    tables: dict[str, pd.DataFrame], skip: frozenset[str] | set[str] = frozenset()
+) -> dict[str, pd.DataFrame]:
+    """Run the cleaning steps in order, skipping any named in skip."""
+    customers = tables["customers"]
+    if "casing" not in skip:
+        customers = lowercase_source(customers)
+    if "missing_device" not in skip:
+        customers = label_missing_device(customers)
+
+    assignments = tables["assignments"]
+    if "both_groups" not in skip:
+        assignments = drop_both_groups(assignments)
     kept = assignments["customer_id"]
 
-    events = dedupe_events(tables["events"])
-    events = drop_campaign_zero(events)
-    events = drop_early_events(events, tables["campaigns"])
+    events = tables["events"]
+    if "duplicates" not in skip:
+        events = dedupe_events(events)
+    if "campaign_zero" not in skip:
+        events = drop_campaign_zero(events)
+    if "early_events" not in skip:
+        events = drop_early_events(events, tables["campaigns"])
     events = events[events["customer_id"].isin(kept)].copy()
 
     transactions = tables["transactions"]
@@ -50,11 +63,21 @@ def label_missing_device(customers: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def clean_customers(customers: pd.DataFrame) -> pd.DataFrame:
-    """Lowercase traffic_source, then label missing device types."""
+STEPS = (
+    "both_groups",
+    "missing_device",
+    "casing",
+    "duplicates",
+    "campaign_zero",
+    "early_events",
+)
+
+
+def lowercase_source(customers: pd.DataFrame) -> pd.DataFrame:
+    """Lowercase traffic_source."""
     out = customers.copy()
     out["traffic_source"] = out["traffic_source"].str.lower()
-    return label_missing_device(out)
+    return out
 
 
 def drop_both_groups(assignments: pd.DataFrame) -> pd.DataFrame:
@@ -80,7 +103,7 @@ def drop_early_events(events: pd.DataFrame, campaigns: pd.DataFrame) -> pd.DataF
     starts["start_date"] = pd.to_datetime(starts["start_date"])
     merged = events.merge(starts, on="campaign_id", how="left")
     event_day = pd.to_datetime(merged["event_ts"]).dt.normalize()
-    keep = (event_day >= merged["start_date"]).to_numpy()
+    keep = ~(event_day < merged["start_date"]).to_numpy()
     return events[keep].copy()
 
 
