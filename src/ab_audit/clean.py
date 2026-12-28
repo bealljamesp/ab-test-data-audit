@@ -43,12 +43,18 @@ def clean_all(tables: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     }
 
 
-def clean_customers(customers: pd.DataFrame) -> pd.DataFrame:
-    """Lowercase traffic_source and label missing device_type as 'unknown'."""
+def label_missing_device(customers: pd.DataFrame) -> pd.DataFrame:
+    """Label missing device_type values as 'unknown'."""
     out = customers.copy()
-    out["traffic_source"] = out["traffic_source"].str.lower()
     out["device_type"] = out["device_type"].fillna("unknown")
     return out
+
+
+def clean_customers(customers: pd.DataFrame) -> pd.DataFrame:
+    """Lowercase traffic_source, then label missing device types."""
+    out = customers.copy()
+    out["traffic_source"] = out["traffic_source"].str.lower()
+    return label_missing_device(out)
 
 
 def drop_both_groups(assignments: pd.DataFrame) -> pd.DataFrame:
