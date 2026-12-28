@@ -62,7 +62,7 @@ Status values: Not started, In progress, Completed (code runs and tests pass).
 | 1 | Generator with fixed seed: builds the six base tables, injects the planted defects, writes `data/ground_truth.json`.<br>**Secondary outcome:** click share, the share of a customer's events that are clicks, measured over the same window. The planted effect is 10 percentage points. A Holm correction applies whenever it's reported alongside conversion. | Completed |
 | 2 | SQL audit checks, one file each: timing, assignment (including sample ratio mismatch), covariate balance, codes, messiness | Completed |
 | 3 | Pandas cleaning steps, using the SQL audit results | Completed |
-| 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Not started |
+| 4 | Recovery check: compare audit findings with the ground truth (caught, missed, false positives) | Completed |
 | 5 | Minimum detectable effect at the cleaned sample size, 80% power, computed before reading the effect | Not started |
 | 6 | Treatment effect on cleaned data: two-proportion z-test for conversion; Welch's t-test and bootstrap CI for revenue; regression with heteroskedasticity-robust SEs; Holm correction for multiple outcomes | Not started |
 | 7 | Sensitivity: how the estimate changes when each defect class is left in or removed | Not started |
@@ -152,3 +152,16 @@ Command: `python -m ab_audit.clean`. Tests: 6 pass in `tests/test_clean.py`.
 - Products and campaigns: unchanged.
 
 Decisions: both-group customers dropped, since their group is unknown. Missing device type kept as `unknown`, since device is not part of the effect estimate and the 613 assigned customers with no device are balanced across groups. Campaign 0 events dropped, since their campaign can't be identified from the event row.
+
+
+### Step 4: Recovery check (seed 42)
+
+Command: `python -m ab_audit.recover`.
+
+- Early events: the campaign-join check caught 489 of 507 (18 missed, all with campaign_id 0). The assignment-join check caught all 507, with 0 false positives.
+- Campaign_id 0: 761 of 761 caught.
+- Customers in both groups: 126 of 126 caught.
+- Missing device_type: 1,000 of 1,000 caught.
+- Traffic source casing: 2,000 of 2,000 caught.
+- Duplicate events: 254 of 254 caught.
+- SRM: detected (p ≈ 7e-6). Observed treatment share 0.520 against the planted 0.52. The audit cannot name the 188 relabeled customers, so no IDs were recovered.

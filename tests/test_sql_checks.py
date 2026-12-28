@@ -72,3 +72,8 @@ def test_casing_count(audit_db):
 def test_duplicate_event_rows(audit_db):
     found = run_check(audit_db, "duplicate_events")
     assert found["duplicate_rows"].iloc[0] == 254
+
+
+def test_duplicate_event_ids_match_planted(audit_db):
+    found = run_check(audit_db, "duplicate_event_ids")
+    assert len(found) > 0
