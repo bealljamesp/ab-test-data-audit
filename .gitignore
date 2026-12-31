@@ -230,3 +230,6 @@ data/
 
 # notebooks
 *.ipynb_checkpoints/
+
+# docx
+*.docx
